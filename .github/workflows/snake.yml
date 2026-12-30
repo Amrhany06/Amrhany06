@@ -1,0 +1,36 @@
+name: Contribution snake
+
+on:
+  schedule:
+    - cron: "41 3 * * *"   # daily, 03:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snake
+  cancel-in-progress: false
+
+jobs:
+  snake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Generate the snake (profile palette, dark and light)
+        uses: Platane/snk/svg-only@d8f6715049803e982ee5ff501b6b9b7d5deeb09b # v3.5.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/snake-dark.svg?color_snake=#E2B341&color_dots=#1A2418,#2E4A22,#4F7A30,#84B84C,#BEDC8E
+            dist/snake-light.svg?color_snake=#A63B22&color_dots=#EAE2CC,#C5D9A8,#8DB866,#5A8E34,#3F7020
+
+      - name: Publish to the output branch
+        uses: crazy-max/ghaction-github-pages@80cf0dddcbee30a0e5f9da6af0402c3aef8d1856 # v5.1.0
+        with:
+          target_branch: output
+          build_dir: dist
+          keep_history: true      # add a commit instead of force-pushing the branch
+          jekyll: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

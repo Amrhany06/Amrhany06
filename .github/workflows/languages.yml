@@ -1,0 +1,57 @@
+name: Languages card
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # daily, 03:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/languages_card.py"
+      - "scripts/svgtext.py"
+      - "scripts/pixelkit.py"
+      - "scripts/theme.py"
+      - ".github/workflows/languages.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: languages-card
+  cancel-in-progress: false
+
+jobs:
+  card:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r scripts/requirements.txt
+
+      - name: Build the languages card
+        env:
+          # GITHUB_TOKEN sees public repositories only. To count private ones, add a
+          # read-only fine-grained token as the LANGS_TOKEN secret and set INCLUDE_PRIVATE to "1".
+          GITHUB_TOKEN: ${{ secrets.LANGS_TOKEN || secrets.GITHUB_TOKEN }}
+          INCLUDE_PRIVATE: "0"
+        run: python scripts/languages_card.py
+
+      - name: Commit the card if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/languages-dark.svg assets/languages-light.svg assets/languages-small-dark.svg assets/languages-small-light.svg
+          if git diff --cached --quiet; then
+            echo "Card unchanged."
+          else
+            git commit -m "chore: update languages card"
+            git push
+          fi
